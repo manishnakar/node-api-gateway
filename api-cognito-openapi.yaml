@@ -1,0 +1,115 @@
+openapi: 3.0.0
+info:
+  title: Cognito API Gateway
+  description: API Gateway with Cognito User Pool authentication
+  version: 1.0.0
+servers:
+  - url: http://localhost:4566/restapis/{api-id}/dev/_user_request_
+    description: LocalStack API Gateway
+paths:
+  /hello:
+    get:
+      summary: Hello endpoint
+      description: Protected endpoint requiring Cognito authentication
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: GET
+        uri: "http://node-app:3000/hello"
+        responses:
+          default:
+            statusCode: 200
+  /echo:
+    post:
+      summary: Echo endpoint
+      description: Protected endpoint requiring Cognito authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  echo:
+                    type: string
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: POST
+        uri: "http://node-app:3000/echo"
+        responses:
+          default:
+            statusCode: 200
+  /users/{id}:
+    get:
+      summary: Get user by ID
+      description: Protected endpoint requiring Cognito authentication
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: GET
+        uri: "http://node-app:3000/users/{id}"
+        responses:
+          default:
+            statusCode: 200
+components:
+  securitySchemes:
+    CognitoUserPool:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Cognito JWT Token
+      x-amazon-apigateway-authtype: cognito_user_pools
+      x-amazon-apigateway-authorizer:
+        type: cognito_user_pools
+        providerARNs:
+          - arn:aws:cognito-idp:us-east-1:000000000000:userpool/{userPoolId}
+security:
+  - CognitoUserPool: []

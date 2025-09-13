@@ -1,0 +1,149 @@
+openapi: 3.0.0
+info:
+  title: Guest API Gateway
+  description: API Gateway with mixed public and guest access
+  version: 1.0.0
+servers:
+  - url: http://localhost:4566/restapis/{api-id}/dev/_user_request_
+    description: LocalStack API Gateway
+paths:
+  /guest/info:
+    get:
+      summary: Guest info endpoint
+      description: Public endpoint accessible without authentication
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  access:
+                    type: string
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: GET
+        uri: "http://node-app:3000/guest/info"
+        responses:
+          default:
+            statusCode: 200
+  /protected/hello:
+    get:
+      summary: Protected hello endpoint
+      description: Protected endpoint requiring guest authentication
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: GET
+        uri: "http://node-app:3000/protected/hello"
+        responses:
+          default:
+            statusCode: 200
+  /protected/echo:
+    post:
+      summary: Protected echo endpoint
+      description: Protected endpoint requiring guest authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  echo:
+                    type: string
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: POST
+        uri: "http://node-app:3000/protected/echo"
+        responses:
+          default:
+            statusCode: 200
+  /protected/users/{id}:
+    get:
+      summary: Get protected user by ID
+      description: Protected endpoint requiring guest authentication
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: GET
+        uri: "http://node-app:3000/protected/users/{id}"
+        responses:
+          default:
+            statusCode: 200
+components:
+  securitySchemes:
+    CognitoUserPool:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Cognito JWT Token
+      x-amazon-apigateway-authtype: cognito_user_pools
+      x-amazon-apigateway-authorizer:
+        type: cognito_user_pools
+        providerARNs:
+          - arn:aws:cognito-idp:us-east-1:000000000000:userpool/{userPoolId}
+    CognitoIdentityPool:
+      type: apiKey
+      in: header
+      name: X-Amz-Security-Token
+      description: Cognito Identity Pool Token
+      x-amazon-apigateway-authtype: cognito_user_pools
+      x-amazon-apigateway-authorizer:
+        type: cognito_user_pools
+        providerARNs:
+          - arn:aws:cognito-idp:us-east-1:000000000000:userpool/{userPoolId}
+security:
+  - CognitoUserPool: []
+  - CognitoIdentityPool: []
